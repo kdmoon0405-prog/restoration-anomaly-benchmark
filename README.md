@@ -1,34 +1,95 @@
-# 산업 비전 영상 복원과 이상 검사
+# Toward Defect-Preserving Image Restoration for Industrial Inspection
 
-팀 2 졸업프로젝트. 영상이 어두워지거나 흐려질 때 복원이 결함 부위 및 검사 판정에 주는 영향을 비교했다. MVTec AD와 VisA PCB를 실험했고, 스마트폰으로 실제 그래픽카드 기판을 촬영해 품질 판정과 대체 조명도 확인했다.
+**복원 화질이 좋아지면 이상 탐지도 좋아지는가 — ×4 초해상도 복원, 정상 특징 Bank 정합성 및 스마트폰 촬영 품질 제어**
 
-- [보고서 작성 인계](docs/REPORT_AUTHOR_HANDOFF.md) · [상세 결과보고서와 전체 자료](results/README.md)
-- [연구 결정 기록](docs/RESEARCH_EVOLUTION.md) · [고해상도 사진과 원판독 기록](results/local-evidence/README.md)
-- [공개 사진·복원 비교·검사 지도](results/FIGURES.md)
-- [연구 과정과 다음 실험을 고른 이유](results/RESEARCH_HISTORY.md) · [실행·검토 기록](PROGRESS.md)
-- [Bank 28조건 통합표](results/data/bank/bank-domain-28.csv) · [50장 품질 및 판정 자료](results/data/phone/)
+서강대학교 전자공학과 디자인프로젝트(종합설계) **Team 2** (지도교수: 강석주 교수님)
 
-![Screw 결함 원본과 열화·복원·검사 지도](results/figures/overview/bank-fixed-query-screw.png)
+[![Report](https://img.shields.io/badge/Report-Team_2_PDF-b31b1b)](results/report/team-2-report.pdf)
+[![Poster](https://img.shields.io/badge/Poster-A0_Draft_PDF-1f4e79)](results/report/team-2-a0-draft.pdf)
+[![Figures](https://img.shields.io/badge/Figures-Gallery-2e7d32)](results/FIGURES.md)
+[![Data](https://img.shields.io/badge/Data-Bank_28_%7C_PCB_%7C_Phone_50-6a1b9a)](results/README.md)
+[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-## 재현과 코드 사용
+---
 
-This directory contains a CPU-safe experiment path for the question: can restoration improve image-quality metrics while weakening evidence used by an anomaly detector?
+## 핵심 질문과 요약
 
-The runnable path is:
+산업 비전 검사에서 저해상도·노이즈·저조도·초점 흐림으로 열화된 영상을 초해상도(SR) 모델로 복원하면 PSNR·SSIM 같은 화질 지표는 올라간다. 그러나 **화질 개선이 미세 결함 보존이나 실제 양산 운영점(미검·오검) 개선으로 이어지는지**는 별도로 검증해야 한다.
+
+본 저장소는 공개 벤치마크(**MVTec AD Hazelnut·Screw**, **VisA PCB**)와 **스마트폰·이중 조명 실물 기판 시제품(개발 24장 + 별도 평가 50장, 블라인드 2인 판독)**을 하나의 재현 가능한 검증 체계로 연결해 다음 네 가지를 정량 규명했다.
+
+| 핵심 영역 | 검증 내용 | 주요 정량 결과 (원본 CSV 기준) | 근거 자료 |
+| :--- | :--- | :--- | :--- |
+| **1. 화질 ≠ 탐지 이중 검증** | 평균(`pooled`) 개선 속 개별 결함 악화 및 LR 노이즈(`σ15`) 역전 규명 | Hazelnut pooled AU-PRO `0.819 → 0.843`이나 개별 결함 **30/70장(42.9%) 악화** (`suppression` 14 · `geometry candidate` 16)<br>LR 노이즈 `σ15`에서 SwinIR − Bicubic **전 반복 악화** (`-0.046 ~ -0.079` Hazelnut, `-0.037 ~ -0.046` Screw) | [Hazelnut 요약](analysis/hazelnut/summary.md)<br>[노이즈 반복 분석](analysis/realistic_degradation/RESULT.md) |
+| **2. Bank × Query 도메인 정합** | 정상 특징 Bank(원본·SwinIR·Bicubic) × 검사 입력(Bicubic·SwinIR) **28조건** 교차 검증 | Screw(seed 11, 256 fit): SwinIR 입력에 SwinIR Bank 정합 시 **Image AUROC `0.671 → 0.916` (+0.245)**, pooled AU-PRO `0.853 → 0.938` (paired `+0.076`, 95% CI `[0.057, 0.097]`)<br>Bicubic Bank에 PSNR **+2.44 dB** 높은 SwinIR 입력 적용 시 **Image AUROC `0.934 → 0.726` (-0.208)** | [Bank 28조건 CSV](results/data/bank/bank-domain-28.csv)<br>[확장 교차 검토](analysis/jihyuk_bicubic_bank_return_20261117/REVIEW.md) |
+| **3. 고해상도 PCB 타일링 & 운영점** | VisA PCB 1,101장 224 네이티브 타일링 경량화 및 `q0.99` 고정 운영점 미검 전환 분석 | **324개 8-연결 결함 성분 100% 보존**, Bank 용량 **`103.503 GiB → 1.000 GiB` (99% 경량화)**<br>테스트 200장(정상 100·결함 100): SwinIR은 pooled AU-PRO `0.939 → 0.944`, 오검 `3% → 1%`이나 **미검률 `29% → 46%` (+17%p)** (TP→FN 25건, FN→TP 8건; Image AUROC Clean `0.971` / Bicubic `0.968` / SwinIR `0.954`) | [PCB 코호트 결과](analysis/pcb_full_cohort/RESULT.md)<br>[점수·운영점 진단](analysis/image_score_diagnosis/REPORT.md)<br>[판정 전환 CSV](results/data/visa/decision-changes.csv) |
+| **4. 저비용 실물 품질 제어 시제품** | 스마트폰 1대 + 책상 조명(`L0/L1`) 품질 게이트(`v0.3`) · 조건부 대체 촬영(`C2`) · 블라인드 2인 판독 | 평가 세션 50장(평가 46장, 23사이클): 고정 `v0.3` 정렬 성공 `15/46 (32.6%)` → 동일 조명 참조 정렬(개발 변형) **`38/46 (82.6%)`**, REVIEW `11 → 1건`<br>의도적 열화 10쌍: 대체 조명 후 2인 모두 '잘 보임' 합의 **`0/10 → 5/10 (50%)`**, 양측 흐림(`31→32`) 사람–자동 `REVIEW` 100% 일치 | [실물 50장 자료](results/data/phone/)<br>[블라인드 판독 CSV](results/data/phone/human-readability-46.csv)<br>[열화 10쌍 CSV](results/data/phone/capture-pairs-10.csv) |
+
+---
+
+## 주요 시각 결과
+
+### 1) 평균 개선 속 개별 악화 & 노이즈 역전 / Bank × Query 도메인 정합
+| Hazelnut 개별 악화 & LR 노이즈(σ15) 역전 | Screw 정상 Bank × 검사 입력 6조합 비교 |
+| :---: | :---: |
+| ![Hazelnut 개별 악화와 노이즈 역전](results/figures/overview/benchmark.png) | ![Screw Bank 도메인 비교](results/figures/overview/bank-domain.png) |
+
+![동일 SwinIR 입력에서 원본 Bank vs SwinIR Bank 이상 지도](results/figures/overview/bank-fixed-query-screw.png)
+
+### 2) VisA PCB 고정 운영점(`q0.99`) 미검 전환 사례
+![VisA PCB 036번 Bicubic 검출에서 SwinIR 미검 전환](results/figures/visa/operating-point/pcb_anomaly_036.png)
+
+> 036번은 기존 9사례 공간 분석과 연결된 대표 `Bicubic → SwinIR` 전환 사례이며, 원본과 Bicubic 모두 검출되었다가 SwinIR에서만 미검된 대표 사례(PCB 019번)를 포함한 전체 4사례는 [VisA PCB 사례 모음](results/figures/visa/README.md)에 정리되어 있다.
+
+### 3) 스마트폰 · 이중 조명 실물 시제품 (`C2` 조건부 대체 촬영 & 50장 평가)
+| 실물 검사 파이프라인 (`v0.3` + 조건부 대체 조명 `C2`) | 평가 세션 23사이클 최종 판정 (고정 `v0.3` vs 동일 조명 정렬) |
+| :---: | :---: |
+| ![실물 검사 흐름](results/figures/overview/station-flow.png) | ![50장 평가 결과](results/figures/overview/eval-outcomes.png) |
+
+![실물 저조도 첫 촬영 → 대체 조명 L1 → 동일 조명 정렬 → 모사 이물 NG 검출](results/figures/overview/lowlight-retake-closeup.png)
+
+---
+
+## 문서 및 근거 자료 안내
+
+최종결과보고서와 포스터의 모든 수치·그림은 아래 공개 파일과 직접 연결된다.
+
+| 분류 | 경로 | 설명 |
+| :--- | :--- | :--- |
+| **보고서·포스터** | [`results/report/`](results/report/) | 상세 결과보고서([PDF](results/report/team-2-report.pdf) · [DOCX](results/report/team-2-report.docx)) 및 A0 포스터 작업본([PDF](results/report/team-2-a0-draft.pdf) · [PPTX](results/report/team-2-a0-draft.pptx)) |
+| **결과 총괄·그림** | [`results/README.md`](results/README.md) · [`results/FIGURES.md`](results/FIGURES.md) | 수치 해석 기준, 결과 그림 모음, [출처·변환 기록](results/figure-provenance.csv), [라이선스](results/FIGURE_LICENSES.md) |
+| **연구 결정 기록** | [`docs/RESEARCH_EVOLUTION.md`](docs/RESEARCH_EVOLUTION.md) · [`results/RESEARCH_HISTORY.md`](results/RESEARCH_HISTORY.md) | 61단계 연구 결정 과정, 실험 전환 근거, [진행 기록(`PROGRESS.md`)](PROGRESS.md) |
+| **Bank 28조건 자료** | [`results/data/bank/bank-domain-28.csv`](results/data/bank/bank-domain-28.csv) | 기본 24조건(seed 11·23·37) + Bicubic Bank 확장 4조건(seed 11) 통합표 |
+| **VisA PCB 자료** | [`analysis/pcb_full_cohort/RESULT.md`](analysis/pcb_full_cohort/RESULT.md) · [`results/data/visa/`](results/data/visa/) | 1,140단위 전체 코호트 결과, 200장 판정 전환표, 대표 4사례 |
+| **실물 50장·판독 자료** | [`results/data/phone/`](results/data/phone/) · [`results/local-evidence/README.md`](results/local-evidence/README.md) | 개발 24장, 평가 50장 계획·고정/개발 판정, 블라인드 2인 판독 46장, 열화 10쌍 (공개 사진 EXIF·식별 표식 제거) |
+| **핵심 소스 코드** | [`src/sr_anomaly/`](src/sr_anomaly/) · [`scripts/`](scripts/) · [`tests/`](tests/) | 열화·복원·PatchCore 평가, PCB 타일링, 스마트폰 정렬·품질 게이트(`phone_capture.py`, `phone_station.py`), 분석·검증 테스트 |
+
+---
+
+## 저장소 구조
 
 ```text
-original -> deterministic degradation -> optional restoration -> anomaly detector -> metrics/results
+restoration-anomaly-benchmark/
+├── src/sr_anomaly/        # 핵심 파이프라인 (열화, 복원/탐지 어댑터, PCB 타일링, 스마트폰 정렬·품질 게이트·검사)
+├── scripts/               # 실험 실행, PatchCore/Bank 교차 비교, PCB 후처리, 실물 시제품 실행 CLI
+├── tests/                 # CPU 단위·회귀·리포팅 검증 테스트
+├── configs/               # 실험 및 통합 리포팅 설정 파일
+├── analysis/              # 단계별 분석 보고서 및 파생 표 (Hazelnut, Screw, RRDB, PCB, Bank, Phone)
+├── results/               # 통합 수치 CSV, 공개 그림, 상세 결과보고서 및 A0 포스터 초안
+├── docs/                  # 실험 프로토콜(v0.1/v0.2), 연구 결정 기록(61단계), 설계 문서
+├── handoff/               # 팀원 간 해시 검증 반환 기록 및 영수증(RECEIPT)
+├── tools/                 # A0 포스터·그림 생성 스크립트
+├── third_party/           # 고정 커밋 서브모듈 (PatchCore 등)
+└── PROGRESS.md            # 전체 수행·검토 기록
 ```
 
-Every configured restoration run also keeps the `no_restoration` baseline. The built-in anomaly detector is a no-op, so anomaly scores and dataset-level detection metrics remain empty until a real detector is connected.
+---
 
-The historical v0.1 decisions remain in [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md); the current frozen rules are in [docs/EXPERIMENT_PROTOCOL_V0.2.md](docs/EXPERIMENT_PROTOCOL_V0.2.md). The current Screw GPU checklist is in [docs/GPU_HANDOFF.md](docs/GPU_HANDOFF.md).
+## 환경 설정 및 빠른 검증
 
-## Setup and checks
+저장소 루트에서 서브모듈을 초기화한 뒤 Python 3.11 환경에서 CPU 스모크 테스트와 단위 테스트를 바로 실행할 수 있다. 대용량 원본 데이터셋(MVTec AD, VisA), 모델 체크포인트, 원시 배열(`outputs/`)은 라이선스 및 용량 정책에 따라 Git에서 제외된다.
 
-Run from the repository root. Initialize the pinned submodules before the full test suite.
-
-Windows PowerShell with Python 3.11:
+**Windows PowerShell (Python 3.11):**
 
 ```powershell
 git submodule update --init
@@ -38,7 +99,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m pytest -q
 ```
 
-Linux:
+**Linux / macOS:**
 
 ```bash
 git submodule update --init
@@ -48,163 +109,57 @@ python3.11 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-The smoke test creates one synthetic image in a temporary directory, runs degradation, identity restoration, metrics, manifest writing, and removes the temporary files.
+<details>
+<summary>상세 실험 재현 명령 (Legacy PatchCore · Branch A/B · CPU 파일럿 · 결과 뷰어)</summary>
 
-## Real CPU pilot
-
-The first real-data path uses MVTec AD `bottle`, Anomalib PatchCore, and the official lightweight SwinIR-S x2 checkpoint. MVTec AD is licensed CC BY-NC-SA 4.0 for non-commercial use. Dataset archives, extracted images, checkpoints, and experiment outputs are ignored by Git.
-
-```powershell
-git submodule update --init
-uv venv --python 3.11 .venv
-uv pip install --python .venv\Scripts\python.exe -e ".[dev,pilot]"
-New-Item -ItemType Directory -Force checkpoints\swinir | Out-Null
-curl.exe -L --fail --output checkpoints\swinir\002_lightweightSR_DIV2K_s64w8_SwinIR-S_x2.pth https://github.com/JingyunLiang/SwinIR/releases/download/v0.0/002_lightweightSR_DIV2K_s64w8_SwinIR-S_x2.pth
-.venv\Scripts\python scripts\fit_patchcore.py
-.venv\Scripts\python scripts\run_cpu_pilot.py
-```
-
-`fit_patchcore.py` lets Anomalib download and verify the official MVTec AD archive when it is missing. It fits PatchCore on a deterministic normal-only training split, keeps held-out normal images for threshold calibration, and exports a Torch artifact. `run_cpu_pilot.py` compares clean, bicubic x2, and SwinIR-S x2 images with the same fitted detector. It writes raw NPZ predictions, PSNR/SSIM, image and pixel AUROC, validation-threshold F1, AU-PRO, per-image CSV rows, and a comparison CSV.
-
-The expected SwinIR x2 checkpoint SHA-256 is `193b229909ca89cd8b55de9c9e7fce146ae759d59dfcd78d8feb9dd1d6fa0fd7`. This x2 pilot is limited to `low_resolution` severity 1, whose x2 bicubic degradation matches the public SwinIR-S x2 checkpoint. It does not claim results for Gaussian blur or unmatched x6 restoration.
-
-## Jihyuk-style PatchCore CPU pilot
-
-`run_legacy_patchcore.py` uses Amazon's original PatchCore source at commit `fcaa92f124fb1ad74a7acf56726decd4b27cbcad`, rather than the Anomalib adapter above. It matches the notebook's WideResNet50, layer2+layer3, 1024/1024 embedding, patch size 3, IdentitySampler, and Resize(256) -> CenterCrop(224) image settings. Its default 16-image training subset and 4-image balanced test subset are a CPU pilot, not a reproduction of the notebook's full training result. The x4 test path downsamples the canonical 224 image to 56, then applies bicubic x4 or optional SwinIR-S x4 restoration. Masks use nearest-neighbor resizing; the upstream notebook's exact mask interpolation and the provenance of its reported result cells remain unverified.
+### 1. Legacy PatchCore (Amazon 공식 구현, WideResNet50 · exact FAISS)
 
 ```powershell
 git submodule update --init
 uv pip install --python .venv\Scripts\python.exe -e ".[dev,legacy]"
-.venv\Scripts\python -X utf8 scripts\run_legacy_patchcore.py --train-limit 16 --test-limit 4
 New-Item -ItemType Directory -Force checkpoints\swinir | Out-Null
 curl.exe -L --fail --output checkpoints\swinir\002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth https://github.com/JingyunLiang/SwinIR/releases/download/v0.0/002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth
+
+# 소규모 CPU 확인 (16 train / 4 test)
 .venv\Scripts\python -X utf8 scripts\run_legacy_patchcore.py --train-limit 16 --test-limit 4 --swinir-checkpoint checkpoints\swinir\002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth
-```
 
-The script reuses a checksum-verified local FAISS memory bank on subsequent runs. It writes per-image and summary CSV files, raw prediction NPZ files, and `results.json` with image/pixel AUROC, AU-PRO, PSNR/SSIM, runtimes, and actual FAISS squared-L2 nearest-neighbor distance statistics. F1 uses the 99th percentile of separate held-out normal training images, never test labels. The x4 checkpoint SHA-256 is `09fad24e32ae62722e1a055efde9921328f4137981bab0a42a4a3a806306c58e`. Set `--train-limit 0 --test-limit 0 --calibration-limit 0` only when ready for the much slower full-memory baseline; F1 is then absent unless an independent calibration split is supplied. Add `--skip-nn-stats` to omit the second FAISS search per image when only detection metrics are needed; nearest-neighbor statistic fields will then be empty. The default `--device cpu` preserves existing runs. On a CUDA-enabled PyTorch environment, `--device cuda` moves PatchCore feature extraction and SwinIR to CUDA while exact FAISS remains on CPU. `--device auto` chooses CUDA only when available; an explicit unavailable CUDA request fails before the experiment starts.
-
-## Two-branch evaluation: reproduction vs detection improvement
-
-Branch A (Jihyuk-setting reproduction) fits on all 391 normal hazelnut training images and reports AUROC/AU-PRO with F1 left empty:
-
-```powershell
+# Branch A (Hazelnut 전체 391 train / 110 test)
 .venv\Scripts\python -X utf8 scripts\run_legacy_patchcore.py --train-limit 0 --test-limit 0 --calibration-limit 0 --skip-nn-stats --swinir-checkpoint checkpoints\swinir\002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth --output-dir outputs\legacy-patchcore\hazelnut-full391-test110-repro
-```
 
-Branch B (detection improvement) splits normal training images 80/20 with a fixed seed (hazelnut: 313 fit / 78 calibration), fits per-variant robust (median/IQR) normalization on calibration normals only, and compares four fixed methods — degraded-only, restored-only, equal-average `mean_0.5_0.5`, and `max` — with F1 thresholds from fused calibration scores. Test labels are never used for fitting, normalization, or thresholds. Hazelnut is the development/exploration category; final validation belongs on an unseen category such as `capsule`:
-
-```powershell
+# Branch B (80/20 normal fit/calibration 분할, seed 11)
 .venv\Scripts\python -X utf8 scripts\run_fusion_patchcore.py --category hazelnut --seed 11 --train-ratio 0.8 --test-limit 0 --swinir-checkpoint checkpoints\swinir\002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth --output-dir outputs\fusion-patchcore\hazelnut-313x78-test110
 ```
 
-`split.json` stores the exact reused image lists. `--train-limit/--calibration-limit/--test-limit` caps are cheap plumbing checks only, not research results. The pre-fixed five-point Hazelnut saved-prediction ablation selected restored-only (`alpha=0`) by pooled AU-PRO@0.3; no fine search or adaptive gating is authorized. This development result is not an unseen-category estimate.
+- `SwinIR-S x4` 체크포인트 SHA-256: `09fad24e32ae62722e1a055efde9921328f4137981bab0a42a4a3a806306c58e`
+- `--device {cpu,auto,cuda}` 지원 (PatchCore 특징 추출과 SwinIR은 지정 장치, exact FAISS 검색은 CPU 고정)
 
-Branch B accepts the same `--device {cpu,auto,cuda}` option as Branch A. PatchCore and SwinIR use the resolved device; exact FAISS stays on CPU. CUDA timings synchronize before and after fit, restoration, and detector inference. `results.json` records `requested_device`, `actual_device`, `cuda_available`, and `gpu_name` only for CUDA runs.
-
-## Current research sequence
-
-Hazelnut development, the preselected full Screw Branch A stress test, and the frozen six-case Screw NN-distance check are complete. The experimental phase is closed: no category/selected-case reruns, new endpoints, Phase C/gating, Capsule, or SurgClean work follows in this thesis. Capsule remains unused; there is no untouched-category final-validation claim.
-
-The pilot and one frozen full110 endpoint run are complete. The full result is **B / B-uncertain**: the quality trade-off reproduced, but stable localization superiority was not established. See [FULL_RESULT.md](analysis/restoration_objective_full/FULL_RESULT.md) and the [thesis synthesis](analysis/thesis_synthesis/THESIS_SYNTHESIS.md) for the two distinct experimental families, source-backed tables, claim limits, and figure hierarchy. Remaining work is writing, presentation, and saved-evidence verification, not further experiments.
-
-## Separate saved-map follow-up
-
-The separate [2026-10-14 map-gating follow-up](analysis/map_gating_feasibility/hazelnut-branchb-20261014/REPORT.md) uses only saved Branch B normalized predictions. Its [audit](analysis/map_gating_feasibility/hazelnut-branchb-20261014/AUDIT.md) distinguishes the completed historical study, missing calibration/full110 raw artifacts, and local versus remote CI. Both fixed candidates failed to exceed restored-only on the primary metric; no additional search follows. This follow-up does not revise the earlier closure or B/B-uncertain result.
-
-CPU reporting/renderer tests require `pip install -e ".[dev]"`; this extra includes matplotlib, not torch/FAISS. Saved-map analysis (no fitting, inference, or new calibration):
+### 2. 범용 실험 러너 · 평가 · 집계 · 로컬 뷰어
 
 ```powershell
-python scripts/analyze_map_gating_feasibility.py --run-id hazelnut-branchb-replay
-```
-
-Each run-id is write-once. Candidate NPZ files stay in ignored `outputs/map-gating-feasibility/`; small protocols, CSVs and figures go under `analysis/map_gating_feasibility/`. A replay is reporting reproduction on the same development data, not another independent experiment.
-
-## Run an experiment
-
-Put images under `data/images/`, then run:
-
-```powershell
+# 단일 설정 실행 (기존 출력 디렉터리 덮어쓰기 금지)
 py -3.11 scripts\run_experiment.py configs\example.yaml
-```
 
-Relative paths in a config are resolved from the config file's directory. An existing experiment directory is never overwritten. Change `experiment.id` before rerunning the same config.
-
-The included degradations are `gaussian_blur`, `motion_blur`, `gaussian_noise`, `jpeg_compression`, `brightness`, `contrast`, and `low_resolution`. Severity is an integer from 1 to 5. The runner derives a stable per-image seed from the experiment seed unless a degradation supplies its own `seed`.
-
-Required config sections are shown in [configs/example.yaml](configs/example.yaml). `dataset.limit` provides a cheap CPU/GPU trial guard. Optional fields such as `dataset.split`, `dataset.category`, model checkpoint settings, and `preprocessing` are copied into `run_metadata.json`.
-
-## Outputs
-
-Each run writes `outputs/<experiment-id>/`:
-
-- `run_metadata.json`: config hash, package versions, platform, dataset split/category, preprocessing, and model configs.
-- `manifest.jsonl`: source/output paths, stage, degradation parameters, severity, actual seed, restoration model, and reproducibility metadata.
-- `results.jsonl`: nested quality-vs-detection schema and per-stage runtime.
-- `results.csv`: flat rows for analysis.
-- `images/`: degraded/restored images and future anomaly maps.
-
-`detection.dataset_metrics` stays `null` with the no-op detector. AUROC, AU-PRO, F1, and localization metrics must be computed by a real dataset-aware detector/evaluator; the framework does not fill them with dummy values.
-
-Evaluate a detector-produced NPZ file containing `labels`, `scores`, and optionally `masks` plus `anomaly_maps`:
-
-```powershell
+# 저장 예측(NPZ) 평가
 py -3.11 scripts\evaluate_predictions.py predictions.npz --output outputs\evaluation.json --image-threshold 0.5 --pixel-threshold 0.5
-```
 
-Threshold arguments are optional. If omitted, AUROC/AU-PRO are computed and F1 stays empty. Test labels must not be used to choose a threshold.
-
-Render all degradation severity levels before launching a matrix:
-
-```powershell
+# 열화 단계 시트 생성 및 실행 집계
 py -3.11 scripts\make_degradation_sheet.py data\images\sample.png outputs\degradation-sheet.png --seed 11
-```
-
-LPIPS is opt-in:
-
-```powershell
-.venv\Scripts\python -m pip install -e ".[lpips]"
-```
-
-Then add `lpips` to `metrics`. It is not imported during the normal CPU smoke path.
-
-## Result aggregation and bounded matrices
-
-Combine completed runs and produce a grouped comparison table:
-
-```powershell
 py -3.11 scripts\aggregate_results.py outputs\run-a\results.csv outputs\run-b\results.csv --output-dir outputs\comparison
-```
 
-Generate configs from a small matrix:
-
-```powershell
-py -3.11 scripts\generate_matrix.py configs\matrix.example.yaml --output-dir configs\generated
-```
-
-Generation stops before writing if the Cartesian product exceeds `max_runs`. The hard ceiling is 256 configs.
-
-## Adapter locations
-
-- Dataset adapters: `src/sr_anomaly/dataset.py`. Available adapters are `folder`, `mvtec_ad`, `mvtec_ad2`, and `visa_csv`. Labeled adapters populate `ImageSample.mask_path` and attach split/category/label data in `metadata`; MVTec AD 2 private splits deliberately leave labels empty.
-- Restoration adapters: `src/sr_anomaly/models.py`. Wrap SwinIR, Restormer, or Real-ESRGAN behind `RestorationModel.restore()`, then register the config name in `build_restoration()`. Keep repository-specific preprocessing and checkpoint loading inside that adapter.
-- Anomaly adapters: the same file. Wrap PatchCore or EfficientAD behind `AnomalyDetector.predict()`. Return a raw image score and pixel map in `AnomalyPrediction`; compute AUROC/AU-PRO only after the whole labeled split has been evaluated.
-- Previous student code: add a thin adapter around its existing inference entry point. Do not copy model internals into this package unless reuse is impossible.
-
-GPU-specific libraries and large model repositories are intentionally absent. Add them when checkpoints, the previous code, and the Linux GPU environment are available.
-
-## Frozen timing and local result viewer
-
-The later frozen Branch B timing study is separate from the completed endpoint study and negative map-gating feasibility. See [timing report](analysis/profiling_results_demo/hazelnut-ten-20261015/REPORT.md), [PCB readiness only](analysis/profiling_results_demo/hazelnut-ten-20261015/PCB_READINESS.md), and [read-only demo](demo_results/README.md). Existing raw baseline/candidate artifacts are required for the viewer; they are not committed.
-
-```powershell
+# 로컬 읽기 전용 결과 뷰어 (원시 산출물 보유 시)
 .venv\Scripts\python scripts/serve_results_demo.py --port 8765
-# Open http://127.0.0.1:8765 ; Ctrl+C stops the local server.
 ```
 
-Regenerate report prose/tables from saved timings/inventory without inference:
+- 상세 실험 프로토콜: [`docs/EXPERIMENT_PROTOCOL.md`](docs/EXPERIMENT_PROTOCOL.md) · [`docs/EXPERIMENT_PROTOCOL_V0.2.md`](docs/EXPERIMENT_PROTOCOL_V0.2.md)
+- 어댑터 위치: 데이터셋(`src/sr_anomaly/dataset.py`: `folder`, `mvtec_ad`, `mvtec_ad2`, `visa_csv`), 복원·탐지(`src/sr_anomaly/models.py`), 스마트폰 시제품(`src/sr_anomaly/phone_capture.py`, `src/sr_anomaly/phone_station.py`).
 
-```powershell
-.venv\Scripts\python scripts/summarize_profiling_readiness.py --input analysis/profiling_results_demo/hazelnut-ten-20261015
-```
+</details>
 
-`profile_patchcore_stages.py` performs bounded real inference; it is not needed to view/report these results. It requires the exact existing bank/weights/data and a new unique `--run-id`, never overwrites a previous run and never fits. `check_pcb_readiness.py` audits local VisA files only into a fresh `--output` directory. No PCB execution or independent-validation result is available.
+---
+
+## 검증 한계 및 해석 원칙
+
+- **단일 기판 및 개발 변형 구분:** 실물 평가는 그래픽카드 뒷면 1개·모사 이물 반복 세션에서 수행했으며, 정렬 성공률을 높인 **동일 조명 참조 정렬**은 50장 평가 세션을 확인한 뒤 선택한 **개발 변형**이다. 새 기판과 사전 고정 규칙의 독립 세션 일반화 검증이 필요하다.
+- **작은 이물 위치 특이도:** 평가 세션의 작은 이물 9건은 개발 변형에서 모두 `NG`였으나, 최대 이상 영역이 실제 이물 위치와 일치한 경우는 `3/9`건이다.
+- **사람 판독과 실물 복원 비교:** 블라인드 2인 판독 완전 일치율은 평가 46장 중 `24/46 (52.2%)`이며, 직접 대립 9장은 모두 선명한 L0 사진에 집중되었다. 열화 10쌍 비교는 **별도 조명 대체 촬영** 기준이며, 동일 실물 저조도 사진의 원본–복원본 블라인드 쌍대 판독 및 실제 촬영 시간(초)·라인 FPS 계측은 후속 연구 범위다.
+- **데이터셋 라이선스:** MVTec AD(CC BY-NC-SA 4.0) 및 VisA의 원본 아카이브는 포함하지 않으며, 그림·사례 출처는 [`results/FIGURE_LICENSES.md`](results/FIGURE_LICENSES.md)에 명시했다.
