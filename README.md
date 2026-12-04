@@ -5,7 +5,7 @@
 서강대학교 전자공학과 디자인프로젝트(종합설계) **Team 2** (지도교수: 강석주 교수님)
 
 [![Report](https://img.shields.io/badge/Report-Team_2_PDF-b31b1b)](results/report/team-2-report.pdf)
-[![Poster](https://img.shields.io/badge/Poster-A0_Draft_PDF-1f4e79)](results/report/team-2-a0-draft.pdf)
+[![Poster](https://img.shields.io/badge/Poster-A0_Final_PDF-1f4e79)](results/report/team-2-a0-poster-final.pdf)
 [![Figures](https://img.shields.io/badge/Figures-Gallery-2e7d32)](results/FIGURES.md)
 [![Data](https://img.shields.io/badge/Data-Bank_28_%7C_PCB_%7C_Phone_50-6a1b9a)](results/README.md)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
@@ -56,7 +56,7 @@
 
 | 분류 | 경로 | 설명 |
 | :--- | :--- | :--- |
-| **보고서·포스터** | [`results/report/`](results/report/) | 상세 결과보고서([PDF](results/report/team-2-report.pdf) · [DOCX](results/report/team-2-report.docx)) 및 A0 포스터 작업본([PDF](results/report/team-2-a0-draft.pdf) · [PPTX](results/report/team-2-a0-draft.pptx)) |
+| **보고서·포스터** | [`results/report/`](results/report/) | 상세 결과보고서([PDF](results/report/team-2-report.pdf) · [DOCX](results/report/team-2-report.docx)) 및 A0 포스터([최종 제출본 PDF](results/report/team-2-a0-poster-final.pdf) · [초안 PDF](results/report/team-2-a0-draft.pdf) · [PPTX](results/report/team-2-a0-draft.pptx)) |
 | **결과 총괄·그림** | [`results/README.md`](results/README.md) · [`results/FIGURES.md`](results/FIGURES.md) | 수치 해석 기준, 결과 그림 모음, [출처·변환 기록](results/figure-provenance.csv), [라이선스](results/FIGURE_LICENSES.md) |
 | **연구 결정 기록** | [`docs/RESEARCH_EVOLUTION.md`](docs/RESEARCH_EVOLUTION.md) · [`results/RESEARCH_HISTORY.md`](results/RESEARCH_HISTORY.md) | 61단계 연구 결정 과정, 실험 전환 근거, [진행 기록(`PROGRESS.md`)](PROGRESS.md) |
 | **Bank 28조건 자료** | [`results/data/bank/bank-domain-28.csv`](results/data/bank/bank-domain-28.csv) | 기본 24조건(seed 11·23·37) + Bicubic Bank 확장 4조건(seed 11) 통합표 |

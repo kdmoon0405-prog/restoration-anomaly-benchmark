@@ -5,7 +5,7 @@
 - [보고서 작성 인계](../docs/REPORT_AUTHOR_HANDOFF.md) · [연구 결정 기록 전체](../docs/RESEARCH_EVOLUTION.md) · [고해상도 사진과 원판독 기록](local-evidence/README.md)
 
 - [상세 결과보고서 PDF](report/team-2-report.pdf) · [편집용 Word](report/team-2-report.docx)
-- [A0 포스터 작업본 PDF](report/team-2-a0-draft.pdf) · [편집용 PPTX](report/team-2-a0-draft.pptx)
+- [A0 포스터 최종 제출본 PDF](report/team-2-a0-poster-final.pdf) · [A0 포스터 작업본 PDF](report/team-2-a0-draft.pdf) · [편집용 PPTX](report/team-2-a0-draft.pptx)
 - [결과 그림 모음](FIGURES.md) · [연구 과정과 실험별 근거](RESEARCH_HISTORY.md) · [진행 기록](../PROGRESS.md)
 - [정상 특징 bank 28조건 표](data/bank/bank-domain-28.csv) · [기본 24조건 개별 점수와 집계](data/bank/base/) · [Bicubic bank 확장 원 기록과 교차 검토](../analysis/jihyuk_bicubic_bank_return_20261117/REVIEW.md)
 - [VisA PCB 전체 코호트 결과](../analysis/pcb_full_cohort/RESULT.md) · [테스트 200장 판정 전환표](data/visa/decision-changes.csv) · [대표 4사례 자료](data/visa/operating-point-cases.csv)
