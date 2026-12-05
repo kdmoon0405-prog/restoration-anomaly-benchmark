@@ -13,6 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: Restore pinned PatchCore submodule CRLF checkout
+        run: |
+          git -C third_party/patchcore-inspection config core.autocrlf true
+          rm -f third_party/patchcore-inspection/src/patchcore/patchcore.py third_party/patchcore-inspection/src/patchcore/common.py
+          git -C third_party/patchcore-inspection checkout -- src/patchcore/patchcore.py src/patchcore/common.py
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
