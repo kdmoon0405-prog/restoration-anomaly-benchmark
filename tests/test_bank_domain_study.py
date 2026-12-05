@@ -287,9 +287,9 @@ def test_analyzer_rejects_normal_per_image_aupro(tmp_path):
 
 
 def test_fake_runner_e2e_preserves_failed_run_and_recovers_without_overwrite(monkeypatch, tmp_path):
-    import torch as real_torch
+    real_torch = pytest.importorskip("torch")
+    tv_transforms = pytest.importorskip("torchvision.transforms")
     from PIL import Image
-    from torchvision import transforms as tv_transforms
     from torchvision.transforms import InterpolationMode
 
     data_root = tmp_path / "MVTecAD"
